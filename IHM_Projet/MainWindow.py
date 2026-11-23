@@ -3,7 +3,7 @@ from PySide6.QtWidgets import QMainWindow, QPushButton, QTextEdit, QLineEdit, QS
 from menu import creerMenu
 from bouton import display_values, bouton, display_2D, display_3D, display_2D_stop, display_3D_stop, display_KINOVA, display_KINOVA_stop, display_global, display_global_stop
 from test import fenetreCurseur
-
+from Window import Cam2DWindow, Cam3DWindow, KinovaWindow
 
 
 class mainWindow(QMainWindow):
@@ -12,7 +12,10 @@ class mainWindow(QMainWindow):
         self.setWindowTitle("Ma fenêtre")
 
         
-
+        self.fenetre_cam2D = Cam2DWindow()
+        self.fenetre_cam3D = Cam3DWindow()
+        self.fenetre_kinova = KinovaWindow()
+        self.fenetres = [self.fenetre_cam2D, self.fenetre_cam3D, self.fenetre_kinova]
         creerMenu(self)          # on donne la fenêtre au fichier menu.py
 
         self.conteneur = QWidget()
@@ -56,29 +59,29 @@ class mainWindow(QMainWindow):
 
         #Boutons Caméra 2D
         #Boutons Allumer
-        self.button_cam2D.clicked.connect(display_2D)
+        self.button_cam2D.clicked.connect(self.fenetre_cam2D.lancer)
         self.button_cam2D.clicked.connect(lambda: self.button_cam2D.setEnabled(False))
 
         #Bouton Éteindre
-        self.button_cam2D_stop.clicked.connect(display_2D_stop)
+        self.button_cam2D_stop.clicked.connect(self.fenetre_cam2D.arreter)        
         self.button_cam2D_stop.clicked.connect(lambda: self.button_cam2D.setEnabled(True))
 
         #Boutons Caméra 3D
         #Boutons Allumer
-        self.button_cam3D.clicked.connect(display_3D)
+        self.button_cam3D.clicked.connect(self.fenetre_cam3D.lancer)
         self.button_cam3D.clicked.connect(lambda: self.button_cam3D.setEnabled(False))
 
         #Bouton Éteindre
-        self.button_cam3D_stop.clicked.connect(display_3D_stop)
+        self.button_cam3D_stop.clicked.connect(self.fenetre_cam3D.arreter)
         self.button_cam3D_stop.clicked.connect(lambda: self.button_cam3D.setEnabled(True))
 
         #Boutons Kinova
         #Boutons Allumer
-        self.button_kinova.clicked.connect(display_KINOVA)
+        self.button_kinova.clicked.connect(self.fenetre_kinova.lancer)
         self.button_kinova.clicked.connect(lambda: self.button_kinova.setEnabled(False))
 
         #Bouton Éteindre
-        self.button_kinova_stop.clicked.connect(display_KINOVA_stop)
+        self.button_kinova_stop.clicked.connect(self.fenetre_kinova.arreter)
         self.button_kinova_stop.clicked.connect(lambda: self.button_kinova.setEnabled(True))
 
         self.fenetre_curseur = fenetreCurseur()
@@ -98,10 +101,9 @@ class mainWindow(QMainWindow):
 
 
         self.global_button.clicked.connect(disbled_buttons)
-        self.global_button.clicked.connect(display_global)
+        self.global_button.clicked.connect(lambda: [f.lancer() for f in self.fenetres])
         self.global_button_stop.clicked.connect(enabled_buttons)
-        self.global_button_stop.clicked.connect(display_global_stop)
-
+        self.global_button_stop.clicked.connect(lambda: [f.arreter() for f in self.fenetres])
 
     
 
@@ -114,5 +116,6 @@ class mainWindow(QMainWindow):
         """
 
     def closeEvent(self, event):
+        for f in self.fenetres:
+            f.arreter()
         QApplication.quit()
-        display_global_stop
