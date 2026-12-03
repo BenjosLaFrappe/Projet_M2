@@ -82,13 +82,16 @@ from PySide6.QtWidgets import QApplication, QMainWindow, QTextEdit
 DOSSIER = os.path.dirname(os.path.abspath(__file__))
 
 #cam2D = os.path.join(DOSSIER, "..", "Camera2D.py")
-#cam3D = os.path.join(DOSSIER, "..", "Camera3DV2.py")
-#kinova = os.path.join(DOSSIER, "..", "KINOVA py32 35 V2.py")
+cam3D = os.path.join(DOSSIER, "..", "Camera3DV2.py")
+kinova = os.path.join(DOSSIER, "..", "KINOVA py32 35 V2.py")
+cam2D = os.path.join("C:\\Users\\demst\\Documents\\Espace de travail\\ET", "camera2d_vitesse.py")
 
+
+"""
 cam2D = os.path.join(DOSSIER, "sum.py")
 cam3D = os.path.join(DOSSIER, "sum.py")
 kinova = os.path.join(DOSSIER, "sum.py")
-
+"""
 # Fenêtre de base : affiche la sortie d'un script lancé avec QProcess
 class BaseWindow(QMainWindow):
     def __init__(self, titre, script):
