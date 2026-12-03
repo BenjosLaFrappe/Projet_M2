@@ -92,6 +92,7 @@ cam2D = os.path.join(DOSSIER, "sum.py")
 cam3D = os.path.join(DOSSIER, "sum.py")
 kinova = os.path.join(DOSSIER, "sum.py")
 """
+
 # Fenêtre de base : affiche la sortie d'un script lancé avec QProcess
 class BaseWindow(QMainWindow):
     def __init__(self, titre, script):
