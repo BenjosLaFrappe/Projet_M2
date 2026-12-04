@@ -1,9 +1,27 @@
+import os
 
-from PySide6.QtWidgets import QMainWindow, QPushButton, QTextEdit, QLineEdit, QSlider, QAbstractSlider, QWidget, QGridLayout, QApplication
+from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QIcon
+from PySide6.QtWidgets import QApplication, QGridLayout, QMainWindow, QToolButton, QWidget
+
 from menu import creerMenu
-from bouton import display_values, bouton, display_2D, display_3D, display_2D_stop, display_3D_stop, display_KINOVA, display_KINOVA_stop, display_global, display_global_stop
 from test import fenetreCurseur
 from Window import Cam2DWindow, Cam3DWindow, KinovaWindow
+
+DOSSIER = os.path.dirname(os.path.abspath(__file__))
+ICONS_PATH = os.path.join(DOSSIER, "Icons")
+
+
+class BoutonIcone(QToolButton):
+    """Bouton avec une icône SVG et le texte placé sous l'icône."""
+
+    def __init__(self, texte, fichier_icone, largeur=170, hauteur=150, taille_icone=96):
+        super().__init__()
+        self.setText(texte)
+        self.setIcon(QIcon(os.path.join(ICONS_PATH, fichier_icone)))
+        self.setIconSize(QSize(taille_icone, taille_icone))
+        self.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+        self.setFixedSize(largeur, hauteur)
 
 
 class TestMainWindow(QMainWindow):
@@ -11,7 +29,6 @@ class TestMainWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle("Ma fenêtre")
 
-        
         self.fenetre_cam2D = Cam2DWindow()
         self.fenetre_cam3D = Cam3DWindow()
         self.fenetre_kinova = KinovaWindow()
@@ -23,19 +40,19 @@ class TestMainWindow(QMainWindow):
         self.grid = QGridLayout()
         self.conteneur.setLayout(self.grid)      # la grille gère le placement dans le conteneur
 
-        # Définition des boutons (x et y ne servent plus : c'est la grille qui place)
-        self.button_cam2D = bouton("Caméra2D", self.conteneur, 0, 0, 150, 40)
-        self.button_cam3D = bouton("Caméra3D", self.conteneur, 0, 0, 150, 40)
-        self.button_kinova = bouton("KINOVA", self.conteneur, 0, 0, 150, 40)
+        # Définition des boutons : (texte, fichier d'icône)
+        self.button_cam2D = BoutonIcone("Caméra2D", "camera2D.svg")
+        self.button_cam3D = BoutonIcone("Caméra3D", "camera3D.svg")
+        self.button_kinova = BoutonIcone("KINOVA", "kinova.svg")
 
-        self.button_cam2D_stop = bouton("Arrêt Caméra2D", self.conteneur, 0, 0, 150, 40)
-        self.button_cam3D_stop = bouton("Arrêt Caméra3D", self.conteneur, 0, 0, 150, 40)
-        self.button_kinova_stop = bouton("Arrêt KINOVA", self.conteneur, 0, 0, 150, 40)
+        self.button_cam2D_stop = BoutonIcone("Arrêt Caméra2D", "arret_camera2D.svg")
+        self.button_cam3D_stop = BoutonIcone("Arrêt Caméra3D", "arret_camera3D.svg")
+        self.button_kinova_stop = BoutonIcone("Arrêt KINOVA", "arret_kinova.svg")
 
-        self.global_button = bouton("Lancement global", self.conteneur, 0, 0, 150, 40)
-        self.global_button_stop = bouton("Arrêt global", self.conteneur, 0, 0, 150, 40)
+        self.global_button = BoutonIcone("Lancement global", "lancement_global.svg")
+        self.global_button_stop = BoutonIcone("Arrêt global", "arret_global.svg")
 
-        self.new_window_button = bouton("Réglage", self.conteneur, 0, 0, 150, 40)
+        self.new_window_button = BoutonIcone("Réglage", "reglage.svg")
 
         # Placement dans la grille : (widget, ligne, colonne)
         # Ligne 0 : lancements
@@ -51,42 +68,34 @@ class TestMainWindow(QMainWindow):
         self.grid.addWidget(self.button_kinova_stop, 1, 2)
         self.grid.addWidget(self.global_button_stop, 1, 3)
 
-        self.grid.setColumnMinimumWidth(3, 150)   # colonne 3 vide = espace avant les boutons globaux
         self.grid.setRowStretch(3, 1)             # ligne vide qui pousse tout vers le haut
         self.grid.setColumnStretch(5, 1)          # colonne vide qui pousse tout vers la gauche
 
         ## Définition des actions des boutons
 
-        #Boutons Caméra 2D
-        #Boutons Allumer
+        # Caméra 2D
         self.button_cam2D.clicked.connect(self.fenetre_cam2D.lancer)
         self.button_cam2D.clicked.connect(lambda: self.button_cam2D.setEnabled(False))
-
-        #Bouton Éteindre
-        self.button_cam2D_stop.clicked.connect(self.fenetre_cam2D.arreter)        
+        self.button_cam2D_stop.clicked.connect(self.fenetre_cam2D.arreter)
         self.button_cam2D_stop.clicked.connect(lambda: self.button_cam2D.setEnabled(True))
 
-        #Boutons Caméra 3D
-        #Boutons Allumer
+        # Caméra 3D
         self.button_cam3D.clicked.connect(self.fenetre_cam3D.lancer)
         self.button_cam3D.clicked.connect(lambda: self.button_cam3D.setEnabled(False))
-
-        #Bouton Éteindre
         self.button_cam3D_stop.clicked.connect(self.fenetre_cam3D.arreter)
         self.button_cam3D_stop.clicked.connect(lambda: self.button_cam3D.setEnabled(True))
 
-        #Boutons Kinova
-        #Boutons Allumer
+        # Kinova
         self.button_kinova.clicked.connect(self.fenetre_kinova.lancer)
         self.button_kinova.clicked.connect(lambda: self.button_kinova.setEnabled(False))
-
-        #Bouton Éteindre
         self.button_kinova_stop.clicked.connect(self.fenetre_kinova.arreter)
         self.button_kinova_stop.clicked.connect(lambda: self.button_kinova.setEnabled(True))
 
+        # Réglage
         self.fenetre_curseur = fenetreCurseur()
         self.new_window_button.clicked.connect(lambda: self.fenetre_curseur.show())
 
+        # Global
         def disbled_buttons():
             self.button_cam2D.setEnabled(False)
             self.button_cam3D.setEnabled(False)
@@ -99,21 +108,10 @@ class TestMainWindow(QMainWindow):
             self.button_kinova.setEnabled(True)
             self.global_button.setEnabled(True)
 
-
         self.global_button.clicked.connect(disbled_buttons)
         self.global_button.clicked.connect(lambda: [f.lancer() for f in self.fenetres])
         self.global_button_stop.clicked.connect(enabled_buttons)
         self.global_button_stop.clicked.connect(lambda: [f.arreter() for f in self.fenetres])
-
-    
-
-        """
-        self.slider = QSlider(Qt.Horizontal)
-        self.slider.setMaximum(100)
-        self.slider.setMinimum(1)
-        self.slider.setValue(50)
-        self.slider.sliderReleased.connect(lambda: display_values(self.slider.value()))
-        """
 
     def closeEvent(self, event):
         for f in self.fenetres:
