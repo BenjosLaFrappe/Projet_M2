@@ -6,7 +6,7 @@ from test import fenetreCurseur
 from Window import Cam2DWindow, Cam3DWindow, KinovaWindow
 
 
-class mainWindow(QMainWindow):
+class TestMainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Ma fenêtre")
