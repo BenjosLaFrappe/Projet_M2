@@ -1,6 +1,6 @@
 import os
 
-from PySide6.QtCore import QSize, Qt
+from PySide6.QtCore import QProcess, QSize, Qt
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (QApplication, QGridLayout, QHBoxLayout, QLabel, QMainWindow,
                                QToolButton, QVBoxLayout, QWidget)
@@ -14,12 +14,31 @@ ICONS_PATH = os.path.join(DOSSIER, "Icons")
 
 
 class BoutonIcone(QToolButton):
-    """Bouton avec une icône SVG et le texte placé sous l'icône."""
+    """
+    Bouton avec une icône SVG et le texte placé sous l'icône.
 
-    def __init__(self, texte, fichier_icone, largeur=170, hauteur=150, taille_icone=96):
+    Si fichier_icone_on est donné, le bouton devient un interrupteur (checkable) :
+    Qt affiche tout seul l'icône "off" ou l'icône "on" selon son état.
+    """
+
+    def __init__(self, texte, fichier_icone, fichier_icone_on=None, texte_on=None,
+                 largeur=170, hauteur=150, taille_icone=96):
         super().__init__()
         self.setText(texte)
-        self.setIcon(QIcon(os.path.join(ICONS_PATH, fichier_icone)))
+
+        icone = QIcon()
+        icone.addFile(os.path.join(ICONS_PATH, fichier_icone),
+                      QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        if fichier_icone_on:
+            icone.addFile(os.path.join(ICONS_PATH, fichier_icone_on),
+                          QSize(), QIcon.Mode.Normal, QIcon.State.On)
+            self.setCheckable(True)
+        self.setIcon(icone)
+
+        # Texte différent quand le bouton est actif (facultatif)
+        if texte_on:
+            self.toggled.connect(lambda actif: self.setText(texte_on if actif else texte))
+
         self.setIconSize(QSize(taille_icone, taille_icone))
         self.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
         self.setFixedSize(largeur, hauteur)
@@ -59,78 +78,54 @@ class TestMainWindow(QMainWindow):
         self.layout_principal.addLayout(self.layout_labels)
         self.layout_principal.addLayout(self.grid)
 
-        # Définition des boutons : (texte, fichier d'icône)
-        self.button_cam2D = BoutonIcone("Caméra2D", "camera2D.svg")
-        self.button_cam3D = BoutonIcone("Caméra3D", "camera3D.svg")
-        self.button_kinova = BoutonIcone("KINOVA", "kinova.svg")
+        # Boutons interrupteurs : (texte, icône "off", icône "on", texte "on")
+        self.button_cam2D = BoutonIcone("Caméra2D", "camera2D.svg", "arret_camera2D.svg", "Arrêt Caméra2D")
+        self.button_cam3D = BoutonIcone("Caméra3D", "camera3D.svg", "arret_camera3D.svg", "Arrêt Caméra3D")
+        self.button_kinova = BoutonIcone("KINOVA", "kinova.svg", "arret_kinova.svg", "Arrêt KINOVA")
+        self.global_button = BoutonIcone("Lancement global", "lancement_global.svg", "arret_global.svg", "Arrêt global")
 
-        self.button_cam2D_stop = BoutonIcone("Arrêt Caméra2D", "arret_camera2D.svg")
-        self.button_cam3D_stop = BoutonIcone("Arrêt Caméra3D", "arret_camera3D.svg")
-        self.button_kinova_stop = BoutonIcone("Arrêt KINOVA", "arret_kinova.svg")
-
-        self.global_button = BoutonIcone("Lancement global", "lancement_global.svg")
-        self.global_button_stop = BoutonIcone("Arrêt global", "arret_global.svg")
-
+        # Bouton simple (non interrupteur)
         self.new_window_button = BoutonIcone("Réglage", "reglage.svg")
 
         # Placement dans la grille : (widget, ligne, colonne)
-        # Ligne 0 : lancements
-        self.grid.addWidget(self.button_cam2D,   0, 0)
-        self.grid.addWidget(self.button_cam3D,   0, 1)
-        self.grid.addWidget(self.button_kinova,  0, 2)
-        self.grid.addWidget(self.global_button,  0, 3)
+        self.grid.addWidget(self.button_cam2D,      0, 0)
+        self.grid.addWidget(self.button_cam3D,      0, 1)
+        self.grid.addWidget(self.button_kinova,     0, 2)
+        self.grid.addWidget(self.global_button,     0, 3)
         self.grid.addWidget(self.new_window_button, 0, 4)
 
-        # Ligne 1 : arrêts
-        self.grid.addWidget(self.button_cam2D_stop,  1, 0)
-        self.grid.addWidget(self.button_cam3D_stop,  1, 1)
-        self.grid.addWidget(self.button_kinova_stop, 1, 2)
-        self.grid.addWidget(self.global_button_stop, 1, 3)
-
-        self.grid.setRowStretch(3, 1)             # ligne vide qui pousse tout vers le haut
+        self.grid.setRowStretch(1, 1)             # ligne vide qui pousse tout vers le haut
         self.grid.setColumnStretch(5, 1)          # colonne vide qui pousse tout vers la gauche
 
         ## Définition des actions des boutons
 
-        # Caméra 2D
-        self.button_cam2D.clicked.connect(self.fenetre_cam2D.lancer)
-        self.button_cam2D.clicked.connect(lambda: self.button_cam2D.setEnabled(False))
-        self.button_cam2D_stop.clicked.connect(self.fenetre_cam2D.arreter)
-        self.button_cam2D_stop.clicked.connect(lambda: self.button_cam2D.setEnabled(True))
+        # Caméra 2D, Caméra 3D, Kinova : un bouton coché = script en marche
+        self.lier_bouton(self.button_cam2D, self.fenetre_cam2D)
+        self.lier_bouton(self.button_cam3D, self.fenetre_cam3D)
+        self.lier_bouton(self.button_kinova, self.fenetre_kinova)
 
-        # Caméra 3D
-        self.button_cam3D.clicked.connect(self.fenetre_cam3D.lancer)
-        self.button_cam3D.clicked.connect(lambda: self.button_cam3D.setEnabled(False))
-        self.button_cam3D_stop.clicked.connect(self.fenetre_cam3D.arreter)
-        self.button_cam3D_stop.clicked.connect(lambda: self.button_cam3D.setEnabled(True))
-
-        # Kinova
-        self.button_kinova.clicked.connect(self.fenetre_kinova.lancer)
-        self.button_kinova.clicked.connect(lambda: self.button_kinova.setEnabled(False))
-        self.button_kinova_stop.clicked.connect(self.fenetre_kinova.arreter)
-        self.button_kinova_stop.clicked.connect(lambda: self.button_kinova.setEnabled(True))
+        # Global
+        self.global_button.toggled.connect(self.basculer_global)
 
         # Réglage
         self.fenetre_curseur = fenetreCurseur()
         self.new_window_button.clicked.connect(lambda: self.fenetre_curseur.show())
 
-        # Global
-        def disbled_buttons():
-            self.button_cam2D.setEnabled(False)
-            self.button_cam3D.setEnabled(False)
-            self.button_kinova.setEnabled(False)
-            self.global_button.setEnabled(False)
+    def lier_bouton(self, bouton, fenetre):
+        """Bouton coché -> lancer le script ; décoché -> l'arrêter.
+        Le bouton suit aussi l'état réel du processus (arrêt tout seul, échec de lancement...)."""
+        bouton.toggled.connect(lambda actif: fenetre.lancer() if actif else fenetre.arreter())
+        fenetre.process.stateChanged.connect(
+            lambda etat: bouton.setChecked(etat != QProcess.ProcessState.NotRunning)
+        )
 
-        def enabled_buttons():
-            self.button_cam2D.setEnabled(True)
-            self.button_cam3D.setEnabled(True)
-            self.button_kinova.setEnabled(True)
-            self.global_button.setEnabled(True)
-
-        self.global_button.clicked.connect(disbled_buttons)
-        self.global_button.clicked.connect(lambda: [f.lancer() for f in self.fenetres])
-        self.global_button_stop.clicked.connect(enabled_buttons)
-        self.global_button_stop.clicked.connect(lambda: [f.arreter() for f in self.fenetres])
+    def basculer_global(self, actif):
+    
+        for fenetre in self.fenetres:
+            if actif:
+                fenetre.lancer()
+            else:
+                fenetre.arreter()
 
     def closeEvent(self, event):
         for f in self.fenetres:
