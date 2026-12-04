@@ -2,7 +2,8 @@ import os
 
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QApplication, QGridLayout, QMainWindow, QToolButton, QWidget
+from PySide6.QtWidgets import (QApplication, QGridLayout, QHBoxLayout, QLabel, QMainWindow,
+                               QToolButton, QVBoxLayout, QWidget)
 
 from menu import creerMenu
 from test import fenetreCurseur
@@ -37,8 +38,26 @@ class TestMainWindow(QMainWindow):
 
         self.conteneur = QWidget()
         self.setCentralWidget(self.conteneur)
+
+        # Deux labels côte à côte (futurs affichages des caméras)
+        self.label_cam2D = QLabel("Caméra 2D")
+        self.label_cam3D = QLabel("Caméra 3D")
+        for label in (self.label_cam2D, self.label_cam3D):
+            label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            label.setMinimumSize(340, 260)
+            label.setStyleSheet("border: 1px solid gray;")
+
+        self.layout_labels = QHBoxLayout()       # les deux labels côte à côte
+        self.layout_labels.addWidget(self.label_cam2D)
+        self.layout_labels.addWidget(self.label_cam3D)
+
+        # Grille des boutons
         self.grid = QGridLayout()
-        self.conteneur.setLayout(self.grid)      # la grille gère le placement dans le conteneur
+
+        # Layout principal : labels en haut, boutons en dessous
+        self.layout_principal = QVBoxLayout(self.conteneur)
+        self.layout_principal.addLayout(self.layout_labels)
+        self.layout_principal.addLayout(self.grid)
 
         # Définition des boutons : (texte, fichier d'icône)
         self.button_cam2D = BoutonIcone("Caméra2D", "camera2D.svg")
@@ -60,7 +79,7 @@ class TestMainWindow(QMainWindow):
         self.grid.addWidget(self.button_cam3D,   0, 1)
         self.grid.addWidget(self.button_kinova,  0, 2)
         self.grid.addWidget(self.global_button,  0, 3)
-        self.grid.addWidget(self.new_window_button, 2, 0)
+        self.grid.addWidget(self.new_window_button, 0, 4)
 
         # Ligne 1 : arrêts
         self.grid.addWidget(self.button_cam2D_stop,  1, 0)
