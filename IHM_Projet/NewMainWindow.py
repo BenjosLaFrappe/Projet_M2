@@ -29,6 +29,12 @@ class BoutonIcone(QToolButton):
     Si fichier_icone_on est donné, le bouton devient un interrupteur (checkable) :
     Qt affiche tout seul l'icône "off" ou l'icône "on" selon son état.
     """
+    """
+    Bouton avec une icône SVG et le texte placé sous l'icône.
+
+    Si fichier_icone_on est donné, le bouton devient un interrupteur (checkable) :
+    Qt affiche tout seul l'icône "off" ou l'icône "on" selon son état.
+    """
 
     def __init__(self, texte, fichier_icone, fichier_icone_on=None, texte_on=None,
                  largeur=170, hauteur=150, taille_icone=96):
