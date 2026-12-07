@@ -22,7 +22,7 @@ DOSSIER_SCRIPTS = os.path.dirname(DOSSIER)  # dossier parent = Projet_M2
 
 # Noms des scripts (à adapter si besoin)
 cam2D = os.path.join(DOSSIER_SCRIPTS, "Camera2DV2.py")
-cam3D = os.path.join(DOSSIER_SCRIPTS, "Camera3DV2.py")
+cam3D = os.path.join(DOSSIER_SCRIPTS, "Camera3DV3.py")
 kinova = os.path.join(DOSSIER_SCRIPTS, "KINOVA py32 35 V2.py")
 
 
