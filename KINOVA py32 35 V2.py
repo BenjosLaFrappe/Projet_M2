@@ -350,7 +350,7 @@ def stop_robot(base):
 def send_twist_base(base, vx, vy, vz):
     command = Base_pb2.TwistCommand()
     command.reference_frame = Base_pb2.CARTESIAN_REFERENCE_FRAME_BASE
-    command.duration = 0
+
 
     twist = command.twist
     twist.linear_x = float(vx)
