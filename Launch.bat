@@ -1,4 +1,8 @@
 @echo off
-cd /d "%~dp0"
-call conda activate projet_m2
-python IHM_Projet\main.py
+cd /d "%~dp0IHM_Projet"
+echo Dossier : %CD%
+echo.
+python main.py
+echo.
+echo Code de sortie : %ERRORLEVEL%
+pause
