@@ -272,8 +272,8 @@ def get_hand_coord():
 # TRANSFORMATION CAMERA 2D -> BASE KINOVA
 # ============================================================
 _AFF_PIX_TO_KIN_CM = (
-    (0.125271031,  0.00488696529, -21.9635179),
-    (-0.00656357677, 0.124287755, -91.0020926),
+    (0.1106,  0.00175, -9.81),
+    (0.00129, 0.1065, -81.68),
 )
 
 def camera_pixels_to_kinova_xy_m(cx, cy):
@@ -310,7 +310,7 @@ _VALID_POINTS = (
     ((0.4424, -0.0765, 0.3201), (0.0509, -0.0687, 0.4044)),
     ((0.3998, 0.0999, 0.2993), (0.0104, 0.0470, 0.5318)),
     ((0.2861, 0.2099, 0.0994), (-0.1079, -0.0086, 0.7245)),
-    ((0.3100, -0.0199, 0.1747), (-0.0857, -0.1129, 0.5307)),
+    ((0.3100, -0.0199, 0.1747), (-0.0857, -0.1129, 0.5307)))
 _VALID_MAX_ERR_M = 0.02
 
 def _self_test_transform():
@@ -355,7 +355,7 @@ def stop_robot(base):
 def send_twist_base(base, vx, vy, vz):
     command = Base_pb2.TwistCommand()
     command.reference_frame = Base_pb2.CARTESIAN_REFERENCE_FRAME_BASE
-    command.duration = 0
+
 
     twist = command.twist
     twist.linear_x = float(vx)

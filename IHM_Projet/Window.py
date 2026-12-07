@@ -1,101 +1,38 @@
-
-"""
-from PySide6.QtCore import QProcess
-from PySide6.QtWidgets import QTextEdit, QWidget, QSlider, QVBoxLayout
-from PySide6.QtWidgets import QMainWindow, QPushButton, QTextEdit, QLineEdit, QSlider, QAbstractSlider, QWidget, QGridLayout, QApplication
-import sys
-from subprocess import Popen
-#Répertoire des fenêtres de l'IHM
-
-cam2D = "sum.py"
-cam3D = "sum.py"
-kinova = "sum.py"
-
-
-
-
-
-#Fenêtre de base qui sert de modèle aux autres
-class BaseWindow(QMainWindow):
-    def __init__(self, titre):
-        super().__init__()
-        self.setWindowTitle(titre)
-        self.setFixedSize(600, 200)
-
-
-        
-
-
-
-#Fenêtre de la caméra 2D
-class Cam2DWindow(BaseWindow):
-    def __init__(self):
-        super().__init__("2D Camera")
-
-        self.text = QTextEdit()
-        self.setCentralWidget(self.text)
-        self.text.setReadOnly(True)
-        self.text.setText("Fenêtre de la caméra 2D")
-        self.process = QProcess(self)
-        self.process.setProcessChannelMode(QProcess.MergedChannels)
-        self.process.readyReadStandardOutput.connect(
-    lambda: self.text.append(self.process.readAllStandardOutput().data().decode())
-)
-        self.process.start("python", ["-u", "sum.py"])
-
-
-
-
-#Fenêtre de la caméra 3D
-class Cam3DWindow(BaseWindow):
-    def __init__(self):
-        super().__init__("3D Camera")
-
-        self.text = QTextEdit()
-        self.setCentralWidget(self.text)
-        self.text.setReadOnly(True)
-        self.text.setText("Fenêtre de la caméra 3D")
-
-
-
-
-#Fenêtre du bras robot KINOVA
-class KinovaWindow(BaseWindow):
-    def __init__(self):
-        super().__init__("KINOVA Arm-Robot")
-
-        self.text = QTextEdit()
-        self.setCentralWidget(self.text)
-        self.text.setReadOnly(True)
-        self.text.setText("Fenêtre du bras robot KINOVA")
-
-"""
-
 import os
 import sys
 
 from PySide6.QtCore import QProcess, QProcessEnvironment
 from PySide6.QtGui import QTextCursor
-from PySide6.QtWidgets import QApplication, QMainWindow, QTextEdit
+from PySide6.QtWidgets import (
+    QApplication,
+    QMainWindow,
+    QPushButton,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
+)
 
-# Répertoire des scripts lancés par l'IHM (chemins absolus, indépendants du dossier de lancement)
+# ---------------------------------------------------------------------------
+# Chemins
+# IHM      : C:\Users\demst\Documents\SOS\Projet_M2\IHM_Projet   (ce fichier)
+# Scripts  : C:\Users\demst\Documents\SOS\Projet_M2
+# ---------------------------------------------------------------------------
 DOSSIER = os.path.dirname(os.path.abspath(__file__))
+DOSSIER_SCRIPTS = os.path.dirname(DOSSIER)  # dossier parent = Projet_M2
 
-#cam2D = os.path.join(DOSSIER, "..", "Camera2D.py")
-#cam3D = os.path.join(DOSSIER, "..", "Camera3DV2.py")
-#kinova = os.path.join(DOSSIER, "..", "KINOVA py32 35 V2.py")
+# Noms des scripts (à adapter si besoin)
+cam2D = os.path.join(DOSSIER_SCRIPTS, "Camera2DV2.py")
+cam3D = os.path.join(DOSSIER_SCRIPTS, "Camera3DV3.py")
+kinova = os.path.join(DOSSIER_SCRIPTS, "KINOVA py32 35 V2.py")
 
-cam2D = os.path.join(DOSSIER, "sum.py")
-cam3D = os.path.join(DOSSIER, "sum.py")
-kinova = os.path.join(DOSSIER, "sum.py")
 
 # Fenêtre de base : affiche la sortie d'un script lancé avec QProcess
 class BaseWindow(QMainWindow):
-    def __init__(self, titre, script):
+    def __init__(self, titre, script, env_extra=None):
         super().__init__()
         self.setWindowTitle(titre)
         self.setFixedSize(600, 200)
-        self.script = script
+        self.script = os.path.abspath(script)
 
         # Zone d'affichage de la console
         self.text = QTextEdit()
@@ -105,11 +42,13 @@ class BaseWindow(QMainWindow):
         # Processus
         self.process = QProcess(self)
         self.process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
-        self.process.setWorkingDirectory(os.path.dirname(os.path.abspath(script)))
+        self.process.setWorkingDirectory(os.path.dirname(self.script))
 
-        # Force l'UTF-8 côté script (évite les problèmes d'accents)
+        # Environnement du script : UTF-8 + variables éventuelles
         env = QProcessEnvironment.systemEnvironment()
         env.insert("PYTHONIOENCODING", "utf-8")
+        for cle, valeur in (env_extra or {}).items():
+            env.insert(cle, valeur)
         self.process.setProcessEnvironment(env)
 
         self.process.readyReadStandardOutput.connect(self.lire_sortie)
@@ -118,6 +57,9 @@ class BaseWindow(QMainWindow):
 
     # --- Contrôle du processus ---
     def lancer(self):
+        if not os.path.isfile(self.script):
+            self.ecrire(f"Script introuvable :\n{self.script}\n")
+            return
         if self.process.state() == QProcess.ProcessState.NotRunning:
             self.ecrire(f"Lancement de {os.path.basename(self.script)}...\n")
             self.process.start(sys.executable, ["-u", self.script])
@@ -130,8 +72,7 @@ class BaseWindow(QMainWindow):
     # --- Slots ---
     def lire_sortie(self):
         data = bytes(self.process.readAllStandardOutput())
-        texte = data.decode("utf-8", errors="replace")
-        self.ecrire(texte)
+        self.ecrire(data.decode("utf-8", errors="replace"))
 
     def ecrire(self, texte):
         # insertPlainText (et non append) : un print peut arriver en plusieurs morceaux
@@ -164,15 +105,52 @@ class Cam3DWindow(BaseWindow):
 
 
 # Fenêtre du bras robot KINOVA
+# protobuf pur Python : évite l'erreur "Descriptors cannot be created directly"
+# avec kortex-api installé en --no-deps (uniquement pour ce script)
 class KinovaWindow(BaseWindow):
     def __init__(self):
-        super().__init__("KINOVA Arm-Robot", kinova)
+        super().__init__(
+            "KINOVA Arm-Robot",
+            kinova,
+            env_extra={"PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION": "python"},
+        )
 
 
-# Test rapide : python Window.py
+# Petit lanceur : un bouton par programme
+class Lanceur(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("IHM Projet M2")
+        self.fenetres = {}  # garde les fenêtres ouvertes (sinon elles sont détruites)
+
+        layout = QVBoxLayout(self)
+        for nom, classe in (
+            ("Caméra 2D", Cam2DWindow),
+            ("Caméra 3D", Cam3DWindow),
+            ("Bras KINOVA", KinovaWindow),
+        ):
+            bouton = QPushButton(f"Lancer {nom}")
+            bouton.clicked.connect(lambda _=False, n=nom, c=classe: self.ouvrir(n, c))
+            layout.addWidget(bouton)
+
+    def ouvrir(self, nom, classe):
+        fenetre = self.fenetres.get(nom)
+        if fenetre is None or not fenetre.isVisible():
+            fenetre = classe()
+            self.fenetres[nom] = fenetre
+        fenetre.show()
+        fenetre.raise_()
+        fenetre.lancer()
+
+    def closeEvent(self, event):
+        for fenetre in self.fenetres.values():
+            fenetre.close()
+        super().closeEvent(event)
+
+
+# Lancement : python Window.py
 if __name__ == "__main__":
     app = QApplication(sys.argv)
-    fenetre = Cam2DWindow()
-    fenetre.show()
-    fenetre.lancer()
+    lanceur = Lanceur()
+    lanceur.show()
     sys.exit(app.exec())

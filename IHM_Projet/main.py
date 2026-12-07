@@ -1,10 +1,11 @@
 import sys
 from PySide6.QtWidgets import QApplication
 from MainWindow import mainWindow
+from NewMainWindow import TestMainWindow
 
 app = QApplication(sys.argv)
 
-window = mainWindow()
+window = TestMainWindow()
 #window.showMaximized()
 window.show()
 
