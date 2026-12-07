@@ -347,7 +347,7 @@ def stop_robot(base):
         pass
 
 
-def send_twi st_base(base, vx, vy, vz):
+def send_twist_base(base, vx, vy, vz):
     command = Base_pb2.TwistCommand()
     command.reference_frame = Base_pb2.CARTESIAN_REFERENCE_FRAME_BASE
     command.duration = 0

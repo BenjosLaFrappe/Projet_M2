@@ -8,7 +8,7 @@ from kortex_api.autogen.client_stubs.BaseCyclicClientRpc import BaseCyclicClient
 from kortex_api.autogen.messages import Base_pb2
 
 # --- Réglages de sécurité ---
-MAX_DEPLACEMENT_M = 0.30   # distance maximale acceptée entre la position actuelle et la cible (en m)
+MAX_DEPLACEMENT_M = 0.80   # distance maximale acceptée entre la position actuelle et la cible (en m)
 TIMEOUT = 30               # temps maximal d'attente du mouvement (en secondes)
 
 
