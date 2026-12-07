@@ -11,7 +11,7 @@ from Window import Cam2DWindow, Cam3DWindow, KinovaWindow
 
 from PySide6.QtCore import Slot
 from PySide6.QtGui import QImage, QPixmap
-from PySide6.QtWidgets import QSizePolicy        # à ajouter à tes imports Qt
+from PySide6.QtWidgets import QSizePolicy
 from mqtt_camera import MqttImageReceiver
 
 DOSSIER = os.path.dirname(os.path.abspath(__file__))
@@ -63,15 +63,22 @@ class TestMainWindow(QMainWindow):
         self.conteneur = QWidget()
         self.setCentralWidget(self.conteneur)
 
-        # Deux labels côte à côte (futurs affichages des caméras)
+        # Deux labels côte à côte (affichages des caméras)
         self.label_cam2D = QLabel("Caméra 2D")
         self.label_cam3D = QLabel("Caméra 3D")
-        # le label ne doit pas changer de taille quand une image arrive
+        # les labels ne doivent pas changer de taille quand une image arrive
         self.label_cam2D.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
+        self.label_cam3D.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
 
+        # Récepteurs MQTT des flux vidéo
         self.recepteur_cam2D = MqttImageReceiver("camera2d/frame", parent=self)
         self.recepteur_cam2D.image_recue.connect(self.afficher_cam2D)
         self.recepteur_cam2D.demarrer()
+
+        self.recepteur_cam3D = MqttImageReceiver("camera3d/frame", parent=self)
+        self.recepteur_cam3D.image_recue.connect(self.afficher_cam3D)
+        self.recepteur_cam3D.demarrer()
+
         for label in (self.label_cam2D, self.label_cam3D):
             label.setAlignment(Qt.AlignmentFlag.AlignCenter)
             label.setMinimumSize(340, 260)
@@ -115,6 +122,12 @@ class TestMainWindow(QMainWindow):
         self.lier_bouton(self.button_cam3D, self.fenetre_cam3D)
         self.lier_bouton(self.button_kinova, self.fenetre_kinova)
 
+        # Quand une caméra s'arrête, on remet le texte à la place de la dernière image figée
+        self.button_cam2D.toggled.connect(
+            lambda actif: None if actif else self.label_cam2D.setText("Caméra 2D"))
+        self.button_cam3D.toggled.connect(
+            lambda actif: None if actif else self.label_cam3D.setText("Caméra 3D"))
+
         # Global
         self.global_button.toggled.connect(self.basculer_global)
 
@@ -139,17 +152,26 @@ class TestMainWindow(QMainWindow):
                 fenetre.lancer()
             else:
                 fenetre.arreter()
-    @Slot(QImage)
-    def afficher_cam2D(self, image):
+
+    def _afficher_image(self, label, image):
         pixmap = QPixmap.fromImage(image)
-        self.label_cam2D.setPixmap(
-            pixmap.scaled(self.label_cam2D.size(),
-                        Qt.AspectRatioMode.KeepAspectRatio,
-                        Qt.TransformationMode.SmoothTransformation)
+        label.setPixmap(
+            pixmap.scaled(label.size(),
+                          Qt.AspectRatioMode.KeepAspectRatio,
+                          Qt.TransformationMode.SmoothTransformation)
         )
 
+    @Slot(QImage)
+    def afficher_cam2D(self, image):
+        self._afficher_image(self.label_cam2D, image)
+
+    @Slot(QImage)
+    def afficher_cam3D(self, image):
+        self._afficher_image(self.label_cam3D, image)
+
     def closeEvent(self, event):
-        self.recepteur_cam2D.arreter()      # nouvelle ligne
+        self.recepteur_cam2D.arreter()
+        self.recepteur_cam3D.arreter()
         for f in self.fenetres:
             f.arreter()
         QApplication.quit()
