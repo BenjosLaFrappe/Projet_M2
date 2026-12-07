@@ -120,6 +120,9 @@ class TestMainWindow(QMainWindow):
         )
 
     def basculer_global(self, actif):
+        # Pendant le lancement global, les boutons individuels sont désactivés
+        for bouton in (self.button_cam2D, self.button_cam3D, self.button_kinova):
+            bouton.setEnabled(not actif)
         for fenetre in self.fenetres:
             if actif:
                 fenetre.lancer()
