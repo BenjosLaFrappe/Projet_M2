@@ -9,7 +9,10 @@ from menu import creerMenu
 from test import fenetreCurseur
 from Window import Cam2DWindow, Cam3DWindow, KinovaWindow
 
-
+from PySide6.QtCore import Slot
+from PySide6.QtGui import QImage, QPixmap
+from PySide6.QtWidgets import QSizePolicy        # à ajouter à tes imports Qt
+from mqtt_camera import MqttImageReceiver
 
 DOSSIER = os.path.dirname(os.path.abspath(__file__))
 ICONS_PATH = os.path.join(DOSSIER, "Icons")
@@ -63,6 +66,12 @@ class TestMainWindow(QMainWindow):
         # Deux labels côte à côte (futurs affichages des caméras)
         self.label_cam2D = QLabel("Caméra 2D")
         self.label_cam3D = QLabel("Caméra 3D")
+        # le label ne doit pas changer de taille quand une image arrive
+        self.label_cam2D.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
+
+        self.recepteur_cam2D = MqttImageReceiver("camera2d/frame", parent=self)
+        self.recepteur_cam2D.image_recue.connect(self.afficher_cam2D)
+        self.recepteur_cam2D.demarrer()
         for label in (self.label_cam2D, self.label_cam3D):
             label.setAlignment(Qt.AlignmentFlag.AlignCenter)
             label.setMinimumSize(340, 260)
@@ -130,8 +139,17 @@ class TestMainWindow(QMainWindow):
                 fenetre.lancer()
             else:
                 fenetre.arreter()
+    @Slot(QImage)
+    def afficher_cam2D(self, image):
+        pixmap = QPixmap.fromImage(image)
+        self.label_cam2D.setPixmap(
+            pixmap.scaled(self.label_cam2D.size(),
+                        Qt.AspectRatioMode.KeepAspectRatio,
+                        Qt.TransformationMode.SmoothTransformation)
+        )
 
     def closeEvent(self, event):
+        self.recepteur_cam2D.arreter()      # nouvelle ligne
         for f in self.fenetres:
             f.arreter()
         QApplication.quit()
