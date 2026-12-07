@@ -9,6 +9,8 @@ from menu import creerMenu
 from test import fenetreCurseur
 from Window import Cam2DWindow, Cam3DWindow, KinovaWindow
 
+
+
 DOSSIER = os.path.dirname(os.path.abspath(__file__))
 ICONS_PATH = os.path.join(DOSSIER, "Icons")
 
