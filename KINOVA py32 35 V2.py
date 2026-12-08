@@ -272,8 +272,8 @@ def get_hand_coord():
 # TRANSFORMATION CAMERA 2D -> BASE KINOVA
 # ============================================================
 _AFF_PIX_TO_KIN_CM = (
-    (0.125271031,  0.00488696529, -21.9635179),
-    (-0.00656357677, 0.124287755, -91.0020926),
+    (0.11057671,  0.00175226, -9.81290971),
+    (0.00129246, 0.10645771, -81.67919167),
 )
 
 def camera_pixels_to_kinova_xy_m(cx, cy):
@@ -393,12 +393,12 @@ def _wait_event_or_emergency(e, timeout_s, base, where=""):
 
 
 def move_to_known_position(base, known_pose):
-    ensure_single_level_servoing(base)
+    ensure_single_level_servoing(base) #mode pour executer des actions
 
     print("Moving the arm to a safe position")
     action_type = Base_pb2.RequestedActionType()
     action_type.action_type = Base_pb2.REACH_JOINT_ANGLES
-    action_list = base.ReadAllActions(action_type)
+    action_list = base.ReadAllActions(action_type) # lis toutes les positions possibles 
 
     action_handle = None
     for action in action_list.action_list:
@@ -417,7 +417,7 @@ def move_to_known_position(base, known_pose):
     if pose_key in ("attaque", "transition", "give", "zero"):
         publish_kinova_status(pose_key)
 
-    base.ExecuteActionFromReference(action_handle)
+    base.ExecuteActionFromReference(action_handle) #fait l'action : action, transition etc
 
     finished = _wait_event_or_emergency(e, TIMEOUT_DURATION, base, where="move_to_known_position({})".format(known_pose))
     base.Unsubscribe(notif_handle)
