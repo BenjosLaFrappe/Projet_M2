@@ -290,11 +290,11 @@ def camera_pixels_to_kinova_xy_m(cx, cy):
 # TRANSFORMATION CAMERA 3D -> BASE KINOVA
 # ============================================================
 _CAM_A = (
-    (0.92638889, -0.02326389, -0.02916667),
-    (0.00986111,  0.60420139,  0.72541667),
-    (0.11076389,  0.79314236, -0.59479167),
+    (1.02018352, -0.04222508, 0.04872869),
+    (-0.01666406, 0.73407862, 0.76631511),
+    (0.10953465, 0.71700630, -0.76447952),
 )
-_CAM_T = (0.53871528, -0.38855903, 0.54544965)
+_CAM_T = (0.36463935, -0.34126319, 0.67279465)
 
 def camera3d_coordinates_to_kinova_xyz_m(x, y, z):
     xc = float(x)
@@ -305,22 +305,28 @@ def camera3d_coordinates_to_kinova_xyz_m(x, y, z):
     Z = _CAM_A[2][0]*xc + _CAM_A[2][1]*yc + _CAM_A[2][2]*zc + _CAM_T[2]
     return X, Y, Z
 
+# Points de validation (calibration du JJ/MM/AAAA), relevés indépendants de l'ajustement
+_VALID_POINTS = (
+    ((0.0509, -0.0687, 0.4044), (0.4424, -0.0765, 0.3201)),
+    ((0.0104, 0.0470, 0.5318), (0.3998, 0.0999, 0.2993)),
+    ((-0.1079, -0.0086, 0.7245), (0.2861, 0.2099, 0.0994)),
+    ((-0.0857, -0.1129, 0.5307), (0.3100, -0.0199, 0.1747)),
+)
+_VALID_MAX_ERR_M = 0.02
+
 def _self_test_transform():
-    tests = [
-        ((0.05, -0.02, 0.36), (0.575, -0.139, 0.321)),
-        ((0.15,  0.02, 0.59), (0.660,  0.053, 0.227)),
-        ((0.17, -0.14, 0.53), (0.684, -0.087, 0.138)),
-        ((0.20,  0.10, 0.40), (0.710, -0.036, 0.409)),
-    ]
     print("[CALIB] Self-test transform (cam->kinova):")
-    for cam, kin_ref in tests:
+    ok = True
+    for cam, kin_ref in _VALID_POINTS:
         kin = camera3d_coordinates_to_kinova_xyz_m(cam[0], cam[1], cam[2])
-        dx = kin[0] - kin_ref[0]
-        dy = kin[1] - kin_ref[1]
-        dz = kin[2] - kin_ref[2]
-        print("  cam {} -> kin {:.3f},{:.3f},{:.3f} | err {:.6f},{:.6f},{:.6f}".format(
-            cam, kin[0], kin[1], kin[2], dx, dy, dz
-        ))
+        err = ((kin[0]-kin_ref[0])**2 + (kin[1]-kin_ref[1])**2 + (kin[2]-kin_ref[2])**2) ** 0.5
+        if err > _VALID_MAX_ERR_M:
+            ok = False
+        print("  cam {} -> kin {:.3f},{:.3f},{:.3f} | err {:.1f} mm".format(
+            cam, kin[0], kin[1], kin[2], err * 1000.0))
+    if not ok:
+        print("[CALIB] ATTENTION : erreur > {:.0f} mm, calibration à refaire".format(_VALID_MAX_ERR_M * 1000.0))
+    return ok
 
 
 # ============================================================
