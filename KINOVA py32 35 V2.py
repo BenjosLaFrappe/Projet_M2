@@ -475,7 +475,7 @@ class GripperCommand:
 
 def inverse_kinematics(base, desired_pose):
     try:
-        measured = base.GetMeasuredJointAngles()
+        measured = base.GetMeasuredJointAngles() #recup positions des angles actuelles
     except KServerException as ex:
         print("Unable to get joint angles for IK guess:", ex)
         return False
@@ -494,7 +494,7 @@ def inverse_kinematics(base, desired_pose):
 
     try:
         print("Computing Inverse Kinematics using joint angles guess and target pose...")
-        computed = base.ComputeInverseKinematics(ik)
+        computed = base.ComputeInverseKinematics(ik) #calcul les angles pour la desired pose
     except KServerException as ex:
         print("Unable to compute inverse kinematics")
         print("Error_code:{} , Sub_error_code:{} ".format(ex.get_error_code(), ex.get_error_sub_code()))
@@ -519,7 +519,7 @@ def inverse_kinematics(base, desired_pose):
 
 
 def angular_action_movement(base, movement_type, target):
-    action = Base_pb2.Action()
+    action = Base_pb2.Action() # 522 : crée un message "Action" vide
     action.name = "Angular action movement"
     action.application_data = ""
 
@@ -529,7 +529,7 @@ def angular_action_movement(base, movement_type, target):
     if movement_type == "joint":
         joints = target
     elif movement_type == "pose":
-        joints = inverse_kinematics(base, target)
+        joints = inverse_kinematics(base, target) #joints = liste des angles des moteurs pour objectif
         if joints is False:
             return False
     else:
