@@ -16,6 +16,7 @@ imgpoints = [] # 2d points in image plane.
 images = glob.glob('*.jpg')
 
 for fname in images:
+    print(fname)
     img = cv.imread(fname)
     gray = cv.cvtColor(img, cv.COLOR_BGR2GRAY)
 
@@ -28,6 +29,8 @@ for fname in images:
 
         corners2 = cv.cornerSubPix(gray,corners, (11,11), (-1,-1), criteria)
         imgpoints.append(corners2)
+        print(objpoints)
+        print(imgpoints)
 
         # Draw and display the corners
         cv.drawChessboardCorners(img, (7,6), corners2, ret)
@@ -36,7 +39,7 @@ for fname in images:
 
 ret, mtx, dist, rvecs, tvecs = cv.calibrateCamera(objpoints, imgpoints, gray.shape[::-1], None, None)
     
-img = cv.imread('left12.jpg')
+img = cv.imread('photo_1.jpg')
 h,  w = img.shape[:2]
 newcameramtx, roi = cv.getOptimalNewCameraMatrix(mtx, dist, (w,h), 1, (w,h))
 # undistort
