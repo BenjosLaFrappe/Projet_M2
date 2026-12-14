@@ -1,6 +1,6 @@
 import cv2 as cv
 
-camera = cv.VideoCapture(0)
+camera = cv.VideoCapture(1)
 photo_numero = 1
 
 while True:
