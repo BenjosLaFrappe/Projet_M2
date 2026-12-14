@@ -77,8 +77,8 @@ class TestMainWindow(QMainWindow):
         self.label_cam2D = QLabel("Caméra 2D")
         self.label_cam3D = QLabel("Caméra 3D")
         # les labels ne doivent pas changer de taille quand une image arrive
-        self.label_cam2D.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
-        self.label_cam3D.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
+        #self.label_cam2D.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
+        #self.label_cam3D.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
 
         # Récepteurs MQTT des flux vidéo
         self.recepteur_cam2D = MqttImageReceiver("camera2d/frame", parent=self)
