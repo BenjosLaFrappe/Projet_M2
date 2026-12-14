@@ -1,18 +1,14 @@
-import os
-
 import paho.mqtt.publish as mqtt_publish
-from PySide6.QtCore import QProcess, QSize, Qt, QTimer, Slot
-from PySide6.QtGui import QIcon, QImage, QPixmap
+from PySide6.QtCore import QProcess, Qt, QTimer, Slot
+from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (QApplication, QGridLayout, QHBoxLayout, QLabel, QMainWindow,
-                               QPushButton, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
+                               QPushButton, QSizePolicy, QVBoxLayout, QWidget)
 
+from bouton import BoutonIcone
 from menu import creerMenu
 from test import fenetreCurseur
 from Window import Cam2DWindow, Cam3DWindow, KinovaWindow
 from mqtt_camera import MqttImageReceiver
-
-DOSSIER = os.path.dirname(os.path.abspath(__file__))
-ICONS_PATH = os.path.join(DOSSIER, "Icons")
 
 # Arrêt d'urgence : les scripts écoutent ce topic (ex. Camera3DV2.py)
 MQTT_BROKER = "127.0.0.1"
@@ -20,43 +16,6 @@ MQTT_PORT = 1883
 MQTT_CMD_TOPIC = "scada/cmd"
 EMERGENCY_PAYLOAD = "emergency"
 DELAI_URGENCE_MS = 1000     # temps laissé aux scripts pour s'arrêter eux-mêmes avant d'être tués
-
-
-class BoutonIcone(QToolButton):
-    """
-    Bouton avec une icône SVG et le texte placé sous l'icône.
-
-    Si fichier_icone_on est donné, le bouton devient un interrupteur (checkable) :
-    Qt affiche tout seul l'icône "off" ou l'icône "on" selon son état.
-    """
-    """
-    Bouton avec une icône SVG et le texte placé sous l'icône.
-
-    Si fichier_icone_on est donné, le bouton devient un interrupteur (checkable) :
-    Qt affiche tout seul l'icône "off" ou l'icône "on" selon son état.
-    """
-
-    def __init__(self, texte, fichier_icone, fichier_icone_on=None, texte_on=None,
-                 largeur=170, hauteur=150, taille_icone=96):
-        super().__init__()
-        self.setText(texte)
-
-        icone = QIcon()
-        icone.addFile(os.path.join(ICONS_PATH, fichier_icone),
-                      QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        if fichier_icone_on:
-            icone.addFile(os.path.join(ICONS_PATH, fichier_icone_on),
-                          QSize(), QIcon.Mode.Normal, QIcon.State.On)
-            self.setCheckable(True)
-        self.setIcon(icone)
-
-        # Texte différent quand le bouton est actif (facultatif)
-        if texte_on:
-            self.toggled.connect(lambda actif: self.setText(texte_on if actif else texte))
-
-        self.setIconSize(QSize(taille_icone, taille_icone))
-        self.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
-        self.setFixedSize(largeur, hauteur)
 
 
 class TestMainWindow(QMainWindow):
@@ -92,7 +51,7 @@ class TestMainWindow(QMainWindow):
         for label in (self.label_cam2D, self.label_cam3D):
             label.setAlignment(Qt.AlignmentFlag.AlignCenter)
             label.setMinimumSize(340, 260)
-            label.setStyleSheet("border: 1px solid gray;")
+            label.setStyleSheet("border: 0px solid gray;")
 
         self.layout_labels = QHBoxLayout()       # les deux labels côte à côte
         self.layout_labels.addWidget(self.label_cam2D)
