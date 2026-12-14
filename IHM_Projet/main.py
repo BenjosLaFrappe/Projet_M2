@@ -5,8 +5,9 @@ from NewMainWindow import TestMainWindow
 
 app = QApplication(sys.argv)
 
-window = TestMainWindow()
+#window = TestMainWindow()
 #window.showMaximized()
+window = mainWindow()
 window.show()
 
 sys.exit(app.exec())
