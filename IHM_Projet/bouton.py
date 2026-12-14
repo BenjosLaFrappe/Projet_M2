@@ -8,6 +8,10 @@ DOSSIER = os.path.dirname(os.path.abspath(__file__))
 ICONS_PATH = os.path.join(DOSSIER, "Icons")
 
 
+def display_values(data):
+    print("Le slider est à ", data)
+
+
 class BoutonIcone(QToolButton):
     """
     Bouton avec une icône SVG et le texte placé sous l'icône.
