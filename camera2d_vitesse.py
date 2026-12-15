@@ -1,7 +1,9 @@
 import cv2
 from ultralytics import YOLO
 import os
+import paho.mqtt.client as paho
 import time
+import threading
 import math
 import numpy as np
 
@@ -13,8 +15,61 @@ PX_PER_CM = 8.05
 # Distance max entre la position prédite et une détection
 MAX_MATCH_DIST_PX = 100
 
+# --- MQTT Configuration ---
+MQTT_BROKER_IP = "127.0.0.1"
+MQTT_PORT = 1883
+
+# IMPORTANT: Kinova utilise ce topic, on ne le change pas
+MQTT_COMMAND_TOPIC = "camera/object"
+
+# Nouveau: topic d'état pour l'IHM (LED)
+MQTT_STATE_TOPIC = "camera2d/state"
+
+# Images envoyées à l'IHM (JPEG) : plus de fenêtre OpenCV, l'IHM affiche l'image
+MQTT_FRAME_TOPIC = "camera2d/frame"
+FPS_MAX = 15          # images envoyées par seconde au maximum
+JPEG_QUALITY = 70     # 0-100 : plus bas = images plus légères
+
+# Emergency stop (IHM)
+MQTT_SCADA_CMD_TOPIC = "scada/cmd"
+EMERGENCY_PAYLOAD = "emergency"
+_stop_event = threading.Event()
+
 # --- NO OBJECT settings ---
-NO_OBJECT_DELAY_S = 0.30  # attends 0.30s sans détection du cube suivi avant de réinitialiser (anti-clignotement)
+NO_OBJECT_MESSAGE = "no_object"
+NO_OBJECT_DELAY_S = 0.30  # attends 0.30s sans détection avant d'envoyer "no_object" (anti-clignotement)
+
+
+def on_connect(client, userdata, flags, rc, properties=None):
+    if rc == 0:
+        print("Connecté au broker MQTT!")
+
+        # Subscribe emergency stop
+        try:
+            client.subscribe(MQTT_SCADA_CMD_TOPIC, qos=1)
+            print("Abonné à '{}' (Emergency Stop)".format(MQTT_SCADA_CMD_TOPIC))
+        except Exception as e:
+            print("Impossible de subscribe scada/cmd:", e)
+
+        # LED ON (retained)
+        client.publish(MQTT_STATE_TOPIC, "on", qos=1, retain=True)
+    else:
+        print("Échec de la connexion, code de retour:", rc)
+
+
+def on_message(client, userdata, msg):
+    # Emergency stop handler
+    try:
+        topic = msg.topic
+        payload = msg.payload.decode("utf-8", errors="ignore").strip()
+    except Exception:
+        return
+
+    if topic == MQTT_SCADA_CMD_TOPIC:
+        pl = payload.lower()
+        if pl == EMERGENCY_PAYLOAD or "emergency" in pl or pl in ("estop", "e-stop"):
+            print("[EMERGENCY] Reçu '{}' sur {} -> arrêt Camera2D".format(payload, MQTT_SCADA_CMD_TOPIC))
+            _stop_event.set()
 
 
 def put_text_outline(img, text, org, fontFace, fontScale,
@@ -66,10 +121,26 @@ def draw_speed_top_right(frame, speed_cm_s):
     y = 15 + text_h
     put_text_outline(frame, text, (x, y), font, scale)
 
+# --- MQTT client ---
+client = paho.Client(paho.CallbackAPIVersion.VERSION2)
+client.on_connect = on_connect
+client.on_message = on_message
+
+# IMPORTANT: Last Will = off si le script crash / perd la connexion
+client.will_set(MQTT_STATE_TOPIC, "off", qos=1, retain=True)
 
 cap = None
 
 try:
+    print("Tentative de connexion au broker MQTT à {}:{}...".format(MQTT_BROKER_IP, MQTT_PORT))
+    client.connect(MQTT_BROKER_IP, MQTT_PORT, 60)
+    client.loop_start()
+    time.sleep(1)
+    
+    # Publier le message 'ready' initial (inchangé)
+    client.publish(MQTT_COMMAND_TOPIC, "ready")
+    print("Message 'ready' publié sur le topic '{}'.".format(MQTT_COMMAND_TOPIC))
+
     # Charge le modèle (chemin relatif au script)
     script_dir = os.path.dirname(__file__) if "__file__" in locals() else os.getcwd()
     model_path = os.path.join(script_dir, "best.pt")
@@ -158,6 +229,7 @@ try:
 
             cv2.putText(frame, "({}, {})".format(x2, y2), (x2 + 8, y2 + 5),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
+            
 
         # Cube suivi perdu depuis trop longtemps -> on réinitialise
         if kf is not None and (now - last_time_object_seen) >= NO_OBJECT_DELAY_S:
@@ -172,8 +244,28 @@ try:
             speed_cm_s = speed_px_s / PX_PER_CM
 
         draw_speed_top_right(frame, speed_cm_s)
+        # MQTT: format inchangé pour Kinova (swap comme avant)
+        center_coords_message = "{{'center_x': {}, 'center_y': {}, 'speed': {}}}".format(cy, cx, speed_cm_s if speed_cm_s is not None else "null")
+        client.publish(MQTT_COMMAND_TOPIC, center_coords_message)
+        print("Objet détecté → {}".format(center_coords_message))
 
         cv2.imshow("Detection du carre", frame)
+        no_object_condition = (now - last_time_object_seen) >= NO_OBJECT_DELAY_S
+
+        if no_object_condition:
+            if last_detection_state != False:
+                client.publish(MQTT_COMMAND_TOPIC, NO_OBJECT_MESSAGE)
+                print("Aucun objet détecté → '{}' envoyé".format(NO_OBJECT_MESSAGE))
+            last_detection_state = False
+        else:
+            last_detection_state = True
+    
+        # Envoi de l'image annotée à l'IHM (au plus FPS_MAX fois par seconde)
+        if (now - last_frame_time) >= (1.0 / FPS_MAX):
+            ok, jpeg = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, JPEG_QUALITY])
+            if ok:
+                client.publish(MQTT_FRAME_TOPIC, jpeg.tobytes(), qos=0)
+                last_frame_time = now
 
         if cv2.waitKey(1) & 0xFF == ord('q'):
             break
@@ -182,6 +274,17 @@ except Exception as e:
     print("Erreur générale:", e)
 
 finally:
+    # IMPORTANT: éteint la LED proprement à la fin
+    try:
+        client.publish(MQTT_STATE_TOPIC, "off", qos=1, retain=True)
+        time.sleep(0.1)
+    except Exception:
+        pass
+    if client.is_connected():
+        client.loop_stop()
+        client.disconnect()
+        print("Déconnecté du broker MQTT.")
+    
     if cap is not None and cap.isOpened():
         cap.release()
 
