@@ -42,6 +42,7 @@ for fname in images:
     img = cv.imread(fname)
     h,  w = img.shape[:2]
     newcameramtx, roi = cv.getOptimalNewCameraMatrix(mtx, dist, (w,h), 1, (w,h))
+<<<<<<< HEAD
     print(roi)
     # undistort
     mapx, mapy = cv.initUndistortRectifyMap(mtx, dist, None, newcameramtx, (w,h), 5)
@@ -57,3 +58,15 @@ for fname in images:
     cv.waitKey(5000)
 
 cv.destroyAllWindows()
+=======
+
+    mapx, mapy = cv.initUndistortRectifyMap(mtx, dist, None, newcameramtx, (w,h), 5)
+    dst = cv.remap(img, mapx, mapy, cv.INTER_LINEAR)
+    x, y = 0, 0
+    # crop the image
+    #x, y, w, h = roi
+    dst = dst[y:y+h, x:x+w]
+    cv.imwrite(f'calibresult{fname}.png', dst)
+    cv.imshow('calibresult', dst)
+    cv.waitKey(5000)
+>>>>>>> 2ef0b9c83517aad0b7811624779b2ec44e6f0c3a
