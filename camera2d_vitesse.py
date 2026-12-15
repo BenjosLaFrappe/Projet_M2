@@ -157,6 +157,8 @@ try:
     last_time_object_seen = time.time()
     t_prev = time.time()
     speed_cm_s = None
+    last_detection_state = None
+    last_frame_time = 0.0
 
     while True:
         ret, frame = cap.read()
@@ -229,6 +231,11 @@ try:
 
             cv2.putText(frame, "({}, {})".format(x2, y2), (x2 + 8, y2 + 5),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
+
+            # MQTT: format inchangé pour Kinova (swap comme avant)
+            center_coords_message = "{{'center_x': {}, 'center_y': {}}}".format(cy, cx)
+            client.publish(MQTT_COMMAND_TOPIC, center_coords_message)
+            print("Objet détecté → {}".format(center_coords_message))
             
 
         # Cube suivi perdu depuis trop longtemps -> on réinitialise
@@ -244,10 +251,6 @@ try:
             speed_cm_s = speed_px_s / PX_PER_CM
 
         draw_speed_top_right(frame, speed_cm_s)
-        # MQTT: format inchangé pour Kinova (swap comme avant)
-        center_coords_message = "{{'center_x': {}, 'center_y': {}, 'speed': {}}}".format(cy, cx, speed_cm_s if speed_cm_s is not None else "null")
-        client.publish(MQTT_COMMAND_TOPIC, center_coords_message)
-        print("Objet détecté → {}".format(center_coords_message))
 
         cv2.imshow("Detection du carre", frame)
         no_object_condition = (now - last_time_object_seen) >= NO_OBJECT_DELAY_S
