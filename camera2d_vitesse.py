@@ -8,9 +8,10 @@ import math
 import numpy as np
 
 from kalman_filter import KalmanFilter
+from correction_cam2d import correction
 
 # --- Réglages ---
-PX_PER_CM = 8.05
+PX_PER_CM = 8.02
 
 # Distance max entre la position prédite et une détection
 MAX_MATCH_DIST_PX = 100
@@ -164,6 +165,7 @@ try:
         ret, frame = cap.read()
         if not ret:
             break
+        frame = correction(frame)
 
         # dt réel entre deux images
         now = time.time()
@@ -220,17 +222,17 @@ try:
             cv2.putText(frame, "cube", (x1, y1 - 10),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
 
-            cv2.putText(frame, "centre ({}, {})".format(cx, cy), (x1, y2 + 20),
+            cv2.putText(frame, "centre ({}, {})".format(cy, cx), (x1, y2 + 20),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
                         # Coins de la boîte : (x1, y1) en haut à gauche, (x2, y2) en bas à droite
-            cv2.circle(frame, (x1, y1), 4, (0, 0, 255), -1)
-            cv2.circle(frame, (x2, y2), 4, (0, 0, 255), -1)
+            # cv2.circle(frame, (x1, y1), 4, (0, 0, 255), -1)
+            # cv2.circle(frame, (x2, y2), 4, (0, 0, 255), -1)
 
-            cv2.putText(frame, "({}, {})".format(x1, y1), (x1, y1 - 30),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
+            # cv2.putText(frame, "({}, {})".format(x1, y1), (x1, y1 - 30),
+            #             cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
 
-            cv2.putText(frame, "({}, {})".format(x2, y2), (x2 + 8, y2 + 5),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
+            # cv2.putText(frame, "({}, {})".format(x2, y2), (x2 + 8, y2 + 5),
+            #             cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
 
             # MQTT: format inchangé pour Kinova (swap comme avant)
             center_coords_message = "{{'center_x': {}, 'center_y': {}}}".format(cy, cx)

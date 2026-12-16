@@ -272,8 +272,8 @@ def get_hand_coord():
 # TRANSFORMATION CAMERA 2D -> BASE KINOVA
 # ============================================================
 _AFF_PIX_TO_KIN_CM = (
-    (0.11057671,  0.00175226, -9.81290971),
-    (0.00129246, 0.10645771, -81.67919167),
+    (0.1296,  0.004, -16.82),
+    (0.0025, 0.128, -95.28),
 )
 
 def camera_pixels_to_kinova_xy_m(cx, cy):
@@ -708,7 +708,7 @@ def take_object_sequence(base, router):
     x_obj_m, y_obj_m = camera_pixels_to_kinova_xy_m(object_xy[0], object_xy[1])
 
     x_offset_obj = 0.0
-    y_offset_obj = 0.15 + correction_parabolique(object_xy[0])
+    y_offset_obj = 0.19 #+ correction_parabolique(object_xy[0])
     print("y offset : ", y_offset_obj)
     z_offset_obj = -0.055
 
