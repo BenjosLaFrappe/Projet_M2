@@ -122,6 +122,7 @@ def draw_speed_top_right(frame, speed_cm_s):
     y = 15 + text_h
     put_text_outline(frame, text, (x, y), font, scale)
 
+
 # --- MQTT client ---
 client = paho.Client(paho.CallbackAPIVersion.VERSION2)
 client.on_connect = on_connect
@@ -137,7 +138,7 @@ try:
     client.connect(MQTT_BROKER_IP, MQTT_PORT, 60)
     client.loop_start()
     time.sleep(1)
-    
+
     # Publier le message 'ready' initial (inchangé)
     client.publish(MQTT_COMMAND_TOPIC, "ready")
     print("Message 'ready' publié sur le topic '{}'.".format(MQTT_COMMAND_TOPIC))
@@ -152,16 +153,17 @@ try:
     if not cap.isOpened():
         raise IOError("Impossible d'ouvrir la caméra")
 
-    print("Caméra ouverte — Appuie sur Q pour quitter")
+    print("Caméra ouverte — Ctrl+C pour quitter")
 
-    kf = None # filtre de Kalman (aucun cube suivi)
+    kf = None  # filtre de Kalman (aucun cube suivi)
     last_time_object_seen = time.time()
     t_prev = time.time()
     speed_cm_s = None
     last_detection_state = None
     last_frame_time = 0.0
 
-    while True:
+    # La boucle s'arrête sur l'arrêt d'urgence de l'IHM
+    while not _stop_event.is_set():
         ret, frame = cap.read()
         if not ret:
             break
@@ -184,7 +186,7 @@ try:
                 cy = int((y1 + y2) / 2)
                 detections.append((cx, cy, x1, y1, x2, y2))
 
-        # 1 Prédiction si un cube est déjà suivi
+        # 1) Prédiction si un cube est déjà suivi
         if kf is not None:
             kf.set_dt(dt)
             kf.predict()
@@ -224,21 +226,11 @@ try:
 
             cv2.putText(frame, "centre ({}, {})".format(cy, cx), (x1, y2 + 20),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
-                        # Coins de la boîte : (x1, y1) en haut à gauche, (x2, y2) en bas à droite
-            # cv2.circle(frame, (x1, y1), 4, (0, 0, 255), -1)
-            # cv2.circle(frame, (x2, y2), 4, (0, 0, 255), -1)
-
-            # cv2.putText(frame, "({}, {})".format(x1, y1), (x1, y1 - 30),
-            #             cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
-
-            # cv2.putText(frame, "({}, {})".format(x2, y2), (x2 + 8, y2 + 5),
-            #             cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
 
             # MQTT: format inchangé pour Kinova (swap comme avant)
             center_coords_message = "{{'center_x': {}, 'center_y': {}}}".format(cy, cx)
             client.publish(MQTT_COMMAND_TOPIC, center_coords_message)
             print("Objet détecté → {}".format(center_coords_message))
-            
 
         # Cube suivi perdu depuis trop longtemps -> on réinitialise
         if kf is not None and (now - last_time_object_seen) >= NO_OBJECT_DELAY_S:
@@ -254,7 +246,6 @@ try:
 
         draw_speed_top_right(frame, speed_cm_s)
 
-        cv2.imshow("Detection du carre", frame)
         no_object_condition = (now - last_time_object_seen) >= NO_OBJECT_DELAY_S
 
         if no_object_condition:
@@ -264,7 +255,7 @@ try:
             last_detection_state = False
         else:
             last_detection_state = True
-    
+
         # Envoi de l'image annotée à l'IHM (au plus FPS_MAX fois par seconde)
         if (now - last_frame_time) >= (1.0 / FPS_MAX):
             ok, jpeg = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, JPEG_QUALITY])
@@ -272,8 +263,8 @@ try:
                 client.publish(MQTT_FRAME_TOPIC, jpeg.tobytes(), qos=0)
                 last_frame_time = now
 
-        if cv2.waitKey(1) & 0xFF == ord('q'):
-            break
+except KeyboardInterrupt:
+    print("Arrêt demandé (Ctrl+C)")
 
 except Exception as e:
     print("Erreur générale:", e)
@@ -289,8 +280,6 @@ finally:
         client.loop_stop()
         client.disconnect()
         print("Déconnecté du broker MQTT.")
-    
+
     if cap is not None and cap.isOpened():
         cap.release()
-
-    cv2.destroyAllWindows()
