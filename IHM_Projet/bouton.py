@@ -1,109 +1,43 @@
-from PySide6.QtWidgets import QMainWindow, QPushButton, QToolBar, QMenu, QMenuBar
-from subprocess import Popen, STDOUT
-import sys
-class bouton(QPushButton):
-	def __init__(self, name: str, parent, x, y, lenght, height):
-		super().__init__(name)
-		#self.setParent(parent)
-		#self.setGeometry(x, y, lenght, height)
-		self.setFixedSize(lenght, height)
+import os
 
-	def clicked_state(self):
-		return self.isChecked()
+from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QIcon
+from PySide6.QtWidgets import QToolButton
 
-
-cam2D = "sum.py"
-cam3D = "sum.py"
-kinova = "sum.py"
-"""
-cam2D = "C:\\Users\\demst\\Documents\\Espace de travail\\ET\\Camera2D.py"
-cam3D = "C:\\Users\\demst\\Documents\\Espace de travail\\ET\\Camera3DV2.py"
-kinova = "C:\\Users\\demst\\Documents\\Espace de travail\\ET\\KINOVA py32 35 V2.py"
-"""
-
-
-cam2D_open = None
-cam3D_open = None
-kinova_open = None
-def display_2D():
-	global cam2D_open  # Permet de modifier la variable globale
-	# On vérifie si le programme ne tourne pas déjà
-	if cam2D_open is None or cam2D_open.poll() is not None:
-		print("La caméra 2D est lancée")
-		cam2D_open = Popen([sys.executable, cam2D])
-
-
-def display_3D():
-	global cam3D_open
-	if cam3D_open is None or cam3D_open.poll() is not None:
-		print("La caméra 3D est lancée")
-		cam3D_open = Popen([sys.executable, cam3D])
-		print(cam3D_open.stdout)
-
-def display_KINOVA():
-	global kinova_open
-	if kinova_open is None or kinova_open.poll() is not None:
-		print("Le robot est lancé")
-		kinova_open = Popen([sys.executable, kinova])
-		print(kinova_open.stdout)
-
-def display_global():
-	global cam2D_open, cam3D_open, kinova_open
-	if cam2D_open is None or cam2D_open.poll() is not None:
-			display_2D()
-	if cam3D_open is None or cam3D_open.poll() is not None:
-		display_3D()
-	if kinova_open is None or kinova_open.poll() is not None:
-		display_KINOVA()
-
-
-		
-def display_2D_stop():
-	global cam2D_open
-	if cam2D_open is not None and cam2D_open.poll() is None:
-		cam2D_open.terminate()  # Demande gentiment au programme de se fermer
-		cam2D_open.wait()       # Attend que le programme soit bien fermé
-		cam2D_open = None       # Réinitialise la variable
-		print("La caméra 2D est arrêtée")
-
-
-def display_3D_stop():
-	global cam3D_open
-	if cam3D_open is not None and cam3D_open.poll() is None:
-		cam3D_open.terminate()  # Demande gentiment au programme de se fermer
-		cam3D_open.wait()       # Attend que le programme soit bien fermé
-		cam3D_open = None       # Réinitialise la variable
-		print("La caméra 3D est arrêtée")
-	
-
-def display_KINOVA_stop():
-	global kinova_open
-	if kinova_open is not None and kinova_open.poll() is None:
-		kinova_open.terminate()  # Demande gentiment au programme de se fermer
-		kinova_open.wait()       # Attend que le programme soit bien fermé
-		kinova_open = None       # Réinitialise la variable
-		print("Le KINOVA est arrêté")
-
-def display_global_stop():
-	global cam2D_open, cam3D_open, kinova_open
-	if cam2D_open is not None and cam2D_open.poll() is None:
-		cam2D_open.terminate()  # Demande gentiment au programme de se fermer
-		cam2D_open.wait()       # Attend que le programme soit bien fermé
-		cam2D_open = None       # Réinitialise la variable
-	if cam3D_open is not None and cam3D_open.poll() is None:
-		cam3D_open.terminate()  # Demande gentiment au programme de se fermer
-		cam3D_open.wait()       # Attend que le programme soit bien fermé
-		cam3D_open = None       # Réinitialise la variable
-	if kinova_open is not None and kinova_open.poll() is None:
-		kinova_open.terminate()  # Demande gentiment au programme de se fermer
-		kinova_open.wait()       # Attend que le programme soit bien fermé
-		kinova_open = None       # Réinitialise la variable
-		print("Le KINOVA est arrêté")
-
+DOSSIER = os.path.dirname(os.path.abspath(__file__))
+ICONS_PATH = os.path.join(DOSSIER, "Icons")
 
 
 def display_values(data):
-	print("Le slider est à ", data)
+    print("Le slider est à ", data)
 
 
+class BoutonIcone(QToolButton):
+    """
+    Bouton avec une icône SVG et le texte placé sous l'icône.
 
+    Si fichier_icone_on est donné, le bouton devient un interrupteur (checkable) :
+    Qt affiche tout seul l'icône "off" ou l'icône "on" selon son état.
+    """
+
+    def __init__(self, texte, fichier_icone, fichier_icone_on=None, texte_on=None,
+                 largeur=170, hauteur=150, taille_icone=96):
+        super().__init__()
+        self.setText(texte)
+
+        icone = QIcon()
+        icone.addFile(os.path.join(ICONS_PATH, fichier_icone),
+                      QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        if fichier_icone_on:
+            icone.addFile(os.path.join(ICONS_PATH, fichier_icone_on),
+                          QSize(), QIcon.Mode.Normal, QIcon.State.On)
+            self.setCheckable(True)
+        self.setIcon(icone)
+
+        # Texte différent quand le bouton est actif (facultatif)
+        if texte_on:
+            self.toggled.connect(lambda actif: self.setText(texte_on if actif else texte))
+
+        self.setIconSize(QSize(taille_icone, taille_icone))
+        self.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+        self.setFixedSize(largeur, hauteur)
